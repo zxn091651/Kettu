@@ -5,6 +5,8 @@ export interface PlanRing {
   /** The whole percentage shown on the ring (used or left, matching the active limit view). */
   percent: number
   level: LimitLevel
+  /** A CSS color for this ring instead of its level's, so rings of one diagram tell apart. */
+  color?: string
   /** The share of the window's time already passed, drawn a step darker on its track. */
   passed?: number | null
 }
@@ -47,7 +49,11 @@ export function PlanRings({
         const share = Math.min(100, Math.max(0, ring.percent)) / 100
         const passed = track === 'tint' && ring.passed ? Math.min(1, ring.passed) : 0
         return (
-          <g key={ring.id} className={LIMIT_STROKE[ring.level]}>
+          <g
+            key={ring.id}
+            className={ring.color ? undefined : LIMIT_STROKE[ring.level]}
+            style={ring.color ? { color: ring.color } : undefined}
+          >
             <circle
               cx={center}
               cy={center}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSortable } from '@dnd-kit/react/sortable'
-import { ArrowReloadHorizontalIcon } from '@hugeicons/core-free-icons'
+import { Alert02Icon, ArrowReloadHorizontalIcon } from '@hugeicons/core-free-icons'
 import { useTranslation } from 'react-i18next'
 import type { PlanLimit } from '@shared/agent-host'
 import { resolvePlanCardFaceLayout } from '@shared/plan-limits'
@@ -21,7 +21,7 @@ import {
   windowLabel,
   windowShort,
 } from '@renderer/lib/format'
-import { LIMIT_TEXT, shownPercent } from '@renderer/lib/plan-limit'
+import { LIMIT_TEXT, ringTone, shownPercent } from '@renderer/lib/plan-limit'
 import type { CardResets } from '@renderer/lib/plan-readings'
 import { cn } from '@renderer/lib/utils'
 import { prefersReducedMotion } from '@renderer/stores/settings'
@@ -173,11 +173,14 @@ function CardFace({ card }: { card: PlanCard }) {
         <span className="relative flex shrink-0">
           {count > 0 ? (
             <PlanRings
-              rings={[...card.windows].reverse().map((w) => ({
-                id: w.id,
-                percent: shownPercent(w.percent, view),
-                level: w.level,
-              }))}
+              rings={card.windows
+                .map((w, i) => ({
+                  id: w.id,
+                  percent: shownPercent(w.percent, view),
+                  level: w.level,
+                  color: ringTone(i, count, w.level),
+                }))
+                .reverse()}
               size={36}
               {...(count > 3
                 ? ringStroke(count, 36)
@@ -199,7 +202,7 @@ function CardFace({ card }: { card: PlanCard }) {
           )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-px">
-          {card.windows.map((w) => {
+          {card.windows.map((w, i) => {
             const parts = { kind: w.window, count: null, scope: w.model }
             const name = windowLabel(parts)
             // Model groups have windows of two lengths each, so their lines name the length and
@@ -208,16 +211,21 @@ function CardFace({ card }: { card: PlanCard }) {
             return (
               <span key={w.id} className="flex min-w-0 flex-col gap-px">
                 <span className="flex justify-between gap-1 text-caption leading-3.25 whitespace-nowrap">
-                  <span aria-hidden className="min-w-0 truncate text-tertiary">
-                    {short}
+                  <span aria-hidden className="flex min-w-0 items-center gap-1 text-tertiary">
+                    <span
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: ringTone(i, count, w.level) }}
+                    />
+                    <span className="min-w-0 truncate">{short}</span>
                   </span>
                   <span
                     aria-hidden
                     className={cn(
-                      'tabular shrink-0',
+                      'tabular flex shrink-0 items-center gap-0.5',
                       w.level === 'ok' ? 'text-primary' : LIMIT_TEXT[w.level],
                     )}
                   >
+                    {w.level !== 'ok' && <Icon icon={Alert02Icon} size={10} />}
                     {shownPercent(w.percent, view)}%
                   </span>
                   <span className="sr-only">
