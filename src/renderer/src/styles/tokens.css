@@ -404,6 +404,13 @@
   --limit-ok: #2a78d6;
   --limit-warn: #e5a000;
   --limit-bad: #dc3f3a;
+  /* A card's rings run from the light end (-hi, outermost) to the deep end (-lo, innermost). */
+  --limit-ok-hi: color-mix(in oklch, var(--limit-ok) 46%, var(--canvas));
+  --limit-ok-lo: color-mix(in oklch, var(--limit-ok) 67%, var(--canvas-ink));
+  --limit-warn-hi: color-mix(in oklch, var(--limit-warn) 46%, var(--canvas));
+  --limit-warn-lo: color-mix(in oklch, var(--limit-warn) 67%, var(--canvas-ink));
+  --limit-bad-hi: color-mix(in oklch, var(--limit-bad) 46%, var(--canvas));
+  --limit-bad-lo: color-mix(in oklch, var(--limit-bad) 67%, var(--canvas-ink));
 
   /* 套餐限额柔波液面槽（配色 1：0–49% 晴空冰川蓝 → 50–69% 钴靛紫蓝 → 70–89% 琥珀金 → 90%+ 朱红） */
   --plan-wave-surface: var(--bg-subtle);
@@ -1357,6 +1364,13 @@
     --limit-ok: #3987e5;
     --limit-warn: #d4a017;
     --limit-bad: #e5605a;
+    /* A card's rings run from the light end (-hi, outermost) to the deep end (-lo, innermost). */
+    --limit-ok-hi: color-mix(in oklch, var(--limit-ok) 28%, var(--canvas));
+    --limit-ok-lo: color-mix(in oklch, var(--limit-ok) 87%, var(--canvas-ink));
+    --limit-warn-hi: color-mix(in oklch, var(--limit-warn) 28%, var(--canvas));
+    --limit-warn-lo: color-mix(in oklch, var(--limit-warn) 87%, var(--canvas-ink));
+    --limit-bad-hi: color-mix(in oklch, var(--limit-bad) 28%, var(--canvas));
+    --limit-bad-lo: color-mix(in oklch, var(--limit-bad) 87%, var(--canvas-ink));
 
     --plan-wave-surface: rgb(from var(--canvas) r g b / 4.4%);
     --plan-wave-border: rgb(from var(--canvas) r g b / 8.5%);
@@ -2078,6 +2092,13 @@
   --limit-ok: #3987e5;
   --limit-warn: #d4a017;
   --limit-bad: #e5605a;
+  /* A card's rings run from the light end (-hi, outermost) to the deep end (-lo, innermost). */
+  --limit-ok-hi: color-mix(in oklch, var(--limit-ok) 28%, var(--canvas));
+  --limit-ok-lo: color-mix(in oklch, var(--limit-ok) 87%, var(--canvas-ink));
+  --limit-warn-hi: color-mix(in oklch, var(--limit-warn) 28%, var(--canvas));
+  --limit-warn-lo: color-mix(in oklch, var(--limit-warn) 87%, var(--canvas-ink));
+  --limit-bad-hi: color-mix(in oklch, var(--limit-bad) 28%, var(--canvas));
+  --limit-bad-lo: color-mix(in oklch, var(--limit-bad) 87%, var(--canvas-ink));
 
   --plan-wave-surface: rgb(from var(--canvas) r g b / 4.4%);
   --plan-wave-border: rgb(from var(--canvas) r g b / 8.5%);

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSortable } from '@dnd-kit/react/sortable'
-import { ArrowReloadHorizontalIcon } from '@hugeicons/core-free-icons'
+import { Alert02Icon, ArrowReloadHorizontalIcon } from '@hugeicons/core-free-icons'
 import { useTranslation } from 'react-i18next'
 import type { PlanLimit } from '@shared/agent-host'
 import { formatPlanCardAmountRows, resolvePlanCardFaceLayout } from '@shared/plan-limits'
@@ -23,13 +23,19 @@ import {
   windowLabel,
   windowShort,
 } from '@renderer/lib/format'
-import { LIMIT_TEXT, shownPercent } from '@renderer/lib/plan-limit'
+import { LIMIT_TEXT, ringTone, shownPercent, type LimitView } from '@renderer/lib/plan-limit'
 import type { CardResets } from '@renderer/lib/plan-readings'
 import { useNow } from '@renderer/lib/use-now'
 import { cn } from '@renderer/lib/utils'
 import { prefersReducedMotion } from '@renderer/stores/settings'
 import { useHostName, useWindowHost } from '@renderer/stores/window-host'
-import { hasModelGroups, joinPlanTier, planCardModelGroups, type PlanCard } from './model'
+import {
+  hasModelGroups,
+  joinPlanTier,
+  planCardModelGroups,
+  type CardWindow,
+  type PlanCard,
+} from './model'
 
 /**
  * An account's plan windows: its rings and, from the outer ring in, each window's figure. It
@@ -157,6 +163,74 @@ function ResetBadge({ resets, inline = false }: { resets: CardResets; inline?: b
   )
 }
 
+function cardRings(windows: readonly CardWindow[], view: LimitView) {
+  // Rows run from the outside in, but PlanRings draws the innermost ring first.
+  return windows
+    .map((w, index) => ({
+      id: w.id,
+      percent: shownPercent(w.percent, view),
+      level: w.level,
+      color: ringTone(index, windows.length, w.level),
+    }))
+    .reverse()
+}
+
+function WindowRows({
+  windows,
+  view,
+  labels,
+}: {
+  windows: readonly CardWindow[]
+  view: LimitView
+  labels: 'duration' | 'model' | 'full'
+}) {
+  const { t } = useTranslation('sidebar')
+  return (
+    <span className="flex min-w-0 flex-1 flex-col gap-px">
+      {windows.map((w, index) => {
+        const parts = { kind: w.window, count: null, scope: w.model }
+        const short =
+          labels === 'model' && w.model
+            ? w.model
+            : windowShort(labels === 'duration' ? { ...parts, scope: null } : parts)
+        const percent = shownPercent(w.percent, view)
+        return (
+          <span
+            key={w.id}
+            className="flex justify-between gap-1 text-caption leading-3.25 whitespace-nowrap"
+          >
+            <span aria-hidden className="flex min-w-0 items-center gap-1 text-tertiary">
+              {windows.length > 1 && (
+                <span
+                  className="size-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: ringTone(index, windows.length, w.level) }}
+                />
+              )}
+              <span className="min-w-0 truncate">{short}</span>
+            </span>
+            <span
+              aria-hidden
+              className={cn(
+                'tabular flex shrink-0 items-center gap-0.5',
+                w.level === 'ok' ? 'text-primary' : LIMIT_TEXT[w.level],
+              )}
+            >
+              {w.level !== 'ok' && <Icon icon={Alert02Icon} size={10} />}
+              {percent}%
+            </span>
+            <span className="sr-only">
+              {t(view === 'left' ? 'account.limitLeft' : 'account.limitUsed', {
+                window: windowLabel(parts),
+                percent,
+              })}
+            </span>
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
 function CardFace({ card, fullWidth }: { card: PlanCard; fullWidth: boolean }) {
   const { t } = useTranslation(['sidebar', 'composer', 'common', 'usage'])
   const view = useLimitView()
@@ -222,52 +296,13 @@ function CardFace({ card, fullWidth }: { card: PlanCard; fullWidth: boolean }) {
               </span>
               <span className="kettu-plan-card__pool-body">
                 <PlanRings
-                  rings={[...group.windows].reverse().map((w) => ({
-                    id: w.id,
-                    percent: shownPercent(w.percent, view),
-                    level: w.level,
-                  }))}
+                  rings={cardRings(group.windows, view)}
                   size={32}
                   {...poolRingStroke(group.windows.length)}
                   track="neutral"
                   className="size-8"
                 />
-                <span className="flex min-w-0 flex-1 flex-col gap-px">
-                  {group.windows.map((w) => {
-                    const name = windowLabel({ kind: w.window, count: null, scope: w.model })
-                    const short = windowShort({ kind: w.window, count: null, scope: null })
-                    return (
-                      <span
-                        key={w.id}
-                        className="flex justify-between gap-1 text-caption leading-3.25 whitespace-nowrap"
-                      >
-                        <span aria-hidden className="min-w-0 truncate text-tertiary">
-                          {short}
-                        </span>
-                        <span
-                          aria-hidden
-                          className={cn(
-                            'tabular shrink-0',
-                            w.level === 'ok' ? 'text-primary' : LIMIT_TEXT[w.level],
-                          )}
-                        >
-                          {shownPercent(w.percent, view)}%
-                        </span>
-                        <span className="sr-only">
-                          {t(
-                            view === 'left'
-                              ? 'sidebar:account.limitLeft'
-                              : 'sidebar:account.limitUsed',
-                            {
-                              window: name,
-                              percent: shownPercent(w.percent, view),
-                            },
-                          )}
-                        </span>
-                      </span>
-                    )
-                  })}
-                </span>
+                <WindowRows windows={group.windows} view={view} labels="duration" />
               </span>
             </span>
           ))}
@@ -277,11 +312,7 @@ function CardFace({ card, fullWidth }: { card: PlanCard; fullWidth: boolean }) {
           <span className="relative flex shrink-0">
             {count > 0 ? (
               <PlanRings
-                rings={[...card.windows].reverse().map((w) => ({
-                  id: w.id,
-                  percent: shownPercent(w.percent, view),
-                  level: w.level,
-                }))}
+                rings={cardRings(card.windows, view)}
                 size={36}
                 {...(count > 3
                   ? ringStroke(count, 36)
@@ -297,42 +328,7 @@ function CardFace({ card, fullWidth }: { card: PlanCard; fullWidth: boolean }) {
             )}
             {card.resets && <ResetBadge resets={card.resets} />}
           </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-px">
-            {card.windows.map((w) => {
-              const parts = { kind: w.window, count: null, scope: w.model }
-              const name = windowLabel(parts)
-              // Model groups have windows of two lengths each, so their lines name the length and
-              // the group; another model's line is named for the model alone.
-              const short = w.model && !groups ? w.model : windowShort(parts)
-              return (
-                <span key={w.id} className="flex min-w-0 flex-col gap-px">
-                  <span className="flex justify-between gap-1 text-caption leading-3.25 whitespace-nowrap">
-                    <span aria-hidden className="min-w-0 truncate text-tertiary">
-                      {short}
-                    </span>
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'tabular shrink-0',
-                        w.level === 'ok' ? 'text-primary' : LIMIT_TEXT[w.level],
-                      )}
-                    >
-                      {shownPercent(w.percent, view)}%
-                    </span>
-                    <span className="sr-only">
-                      {t(
-                        view === 'left' ? 'sidebar:account.limitLeft' : 'sidebar:account.limitUsed',
-                        {
-                          window: name,
-                          percent: shownPercent(w.percent, view),
-                        },
-                      )}
-                    </span>
-                  </span>
-                </span>
-              )
-            })}
-          </span>
+          <WindowRows windows={card.windows} view={view} labels={groups ? 'full' : 'model'} />
         </span>
       )}
       {hasFooterRows && (

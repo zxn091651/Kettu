@@ -25,6 +25,17 @@ export const LIMIT_STROKE: Record<LimitLevel, string> = {
   bad: 'text-limit-bad',
 }
 
+/**
+ * A window's color in its card, by its place `index` among the `count` windows. The windows spread
+ * evenly from the light end of their state's ramp (outermost) to the deep end (innermost), so a card
+ * with fewer windows gets wider steps between them. A lone window takes the state's base color.
+ */
+export function ringTone(index: number, count: number, level: LimitLevel): string {
+  if (count <= 1) return `var(--limit-${level})`
+  const light = 100 - (index * 100) / (count - 1)
+  return `color-mix(in oklch, var(--limit-${level}-hi) ${light}%, var(--limit-${level}-lo))`
+}
+
 /** A limit's percentage at each level: the bar colors are too light for text. */
 export const LIMIT_TEXT: Record<LimitLevel, string> = {
   ok: 'text-tertiary',

@@ -1029,8 +1029,9 @@ export function shownPercent(used: number, view: LimitView): number {
 }
 
 /**
- * A plan limit's level, which colors its bar wherever one is shown. It goes by the whole
- * percentage the bar shows beside it, so "90%" never sits next to a yellow bar.
+ * A plan limit's level, which colors its bar wherever one is shown and drives the limit notices. It
+ * goes by the whole percentage used, whichever share the view shows: a window with 90% used is red
+ * even when the view shows the 10% left.
  */
 export function limitLevel(limit: Pick<PlanLimit, 'usedPercent' | 'state'>): LimitLevel {
   if (limit.state === 'reached') return 'bad'
